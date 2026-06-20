@@ -1,759 +1,490 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   BarChart3,
-  CalendarDays,
-  ChevronRight,
-  Download,
-  Filter,
+  BriefcaseBusiness,
+  CalendarCheck,
+  CheckCircle2,
+  Clock3,
   LayoutDashboard,
-  LineChart,
-  PieChart,
-  RefreshCw,
-  RotateCcw,
+  LogOut,
+  Plus,
   Search,
-  TableProperties,
-  TrendingUp,
-  Upload,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+  UsersRound,
+  XCircle,
 } from 'lucide-react';
 import './styles.css';
 
-const channels = ['Organic', 'Paid Search', 'Referral', 'Marketplace', 'Direct'];
-const regions = ['Jakarta', 'Bandung', 'Surabaya', 'Medan'];
-const products = ['Starter', 'Growth', 'Enterprise', 'Add-ons'];
-
-const transactions = Array.from({ length: 92 }, (_, index) => {
-  const date = new Date(2026, 2, 20 + index);
-  const channel = channels[index % channels.length];
-  const region = regions[(index * 2) % regions.length];
-  const product = products[(index * 3) % products.length];
-  const base = 8600000 + (index % 9) * 920000 + Math.floor(index / 7) * 210000;
-  const conversion = 2.4 + (index % 8) * 0.22;
-  const visitors = 720 + (index % 13) * 54 + Math.floor(index / 5) * 11;
-  const orders = Math.round(visitors * (conversion / 100));
-  const revenue = base + orders * 185000 + (channel === 'Marketplace' ? 1100000 : 0);
-  const cost = Math.round(revenue * (channel === 'Paid Search' ? 0.41 : 0.27));
-
-  return {
-    id: `ORD-${String(index + 1001).padStart(5, '0')}`,
-    date: date.toISOString().slice(0, 10),
-    channel,
-    region,
-    product,
-    visitors,
-    orders,
-    revenue,
-    cost,
-    conversion,
-    customer: ['Acme Retail', 'Northwind Studio', 'Bumi Foods', 'Kirana Labs', 'Atlas Group'][index % 5],
-  };
-});
-
-const presets = [
-  { id: '7d', label: '7D', days: 7 },
-  { id: '30d', label: '30D', days: 30 },
-  { id: 'qtd', label: 'QTD', days: 92 },
+const users = [
+  { id: 1, name: 'Nadia Putri', email: 'hr@company.test', password: 'password', role: 'HR Admin', employeeId: 'EMP-001' },
+  { id: 2, name: 'Raka Mahendra', email: 'manager@company.test', password: 'password', role: 'Manager', employeeId: 'EMP-002' },
+  { id: 3, name: 'Sinta Laras', email: 'employee@company.test', password: 'password', role: 'Employee', employeeId: 'EMP-003' },
 ];
 
-const navItems = [
-  { id: 'overview', label: 'Overview', icon: BarChart3 },
-  { id: 'trends', label: 'Trends', icon: LineChart },
-  { id: 'segments', label: 'Segments', icon: PieChart },
-  { id: 'drilldown', label: 'Drilldown', icon: TableProperties },
+const initialEmployees = [
+  { id: 'EMP-001', name: 'Nadia Putri', department: 'People Ops', position: 'HR Lead', manager: 'CEO Office', status: 'Active', joinDate: '2021-04-12', salary: 18500000, leaveBalance: 12 },
+  { id: 'EMP-002', name: 'Raka Mahendra', department: 'Engineering', position: 'Engineering Manager', manager: 'Nadia Putri', status: 'Active', joinDate: '2020-09-03', salary: 26000000, leaveBalance: 8 },
+  { id: 'EMP-003', name: 'Sinta Laras', department: 'Engineering', position: 'Frontend Engineer', manager: 'Raka Mahendra', status: 'Active', joinDate: '2022-02-18', salary: 14500000, leaveBalance: 10 },
+  { id: 'EMP-004', name: 'Bagus Pratama', department: 'Sales', position: 'Account Executive', manager: 'Nadia Putri', status: 'Probation', joinDate: '2024-01-08', salary: 9800000, leaveBalance: 6 },
+  { id: 'EMP-005', name: 'Maya Anggraini', department: 'Finance', position: 'Finance Analyst', manager: 'Nadia Putri', status: 'Active', joinDate: '2021-11-22', salary: 12800000, leaveBalance: 9 },
+];
+
+const initialLeaves = [
+  { id: 'LV-101', employeeId: 'EMP-003', employee: 'Sinta Laras', type: 'Annual Leave', start: '2026-06-24', end: '2026-06-26', days: 3, status: 'Pending', approver: 'Raka Mahendra' },
+  { id: 'LV-102', employeeId: 'EMP-004', employee: 'Bagus Pratama', type: 'Sick Leave', start: '2026-06-10', end: '2026-06-10', days: 1, status: 'Approved', approver: 'Nadia Putri' },
+  { id: 'LV-103', employeeId: 'EMP-005', employee: 'Maya Anggraini', type: 'Annual Leave', start: '2026-05-30', end: '2026-05-31', days: 2, status: 'Rejected', approver: 'Nadia Putri' },
+];
+
+const initialAttendance = [
+  { id: 1, employeeId: 'EMP-001', employee: 'Nadia Putri', date: '2026-06-20', clockIn: '08:48', clockOut: '17:35', status: 'Present' },
+  { id: 2, employeeId: 'EMP-002', employee: 'Raka Mahendra', date: '2026-06-20', clockIn: '09:04', clockOut: '18:10', status: 'Present' },
+  { id: 3, employeeId: 'EMP-003', employee: 'Sinta Laras', date: '2026-06-20', clockIn: '09:20', clockOut: '-', status: 'Late' },
+  { id: 4, employeeId: 'EMP-004', employee: 'Bagus Pratama', date: '2026-06-20', clockIn: '-', clockOut: '-', status: 'Absent' },
+  { id: 5, employeeId: 'EMP-005', employee: 'Maya Anggraini', date: '2026-06-20', clockIn: '08:55', clockOut: '17:20', status: 'Present' },
+];
+
+const tabs = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'employees', label: 'Employees', icon: UsersRound },
+  { id: 'leave', label: 'Leave', icon: CalendarCheck },
+  { id: 'attendance', label: 'Attendance', icon: Clock3 },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
 ];
 
 function formatCurrency(value) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 }
 
-function formatNumber(value) {
-  return new Intl.NumberFormat('id-ID').format(value);
+function canManageEmployees(role) {
+  return role === 'HR Admin';
 }
 
-function toDate(value) {
-  return new Date(`${value}T00:00:00`);
+function canApprove(role) {
+  return role === 'HR Admin' || role === 'Manager';
 }
 
-function sum(items, key) {
-  return items.reduce((total, item) => total + item[key], 0);
+function visibleEmployees(role, employees, user) {
+  if (role === 'Employee') return employees.filter((employee) => employee.id === user.employeeId);
+  if (role === 'Manager') return employees.filter((employee) => employee.manager === user.name || employee.id === user.employeeId);
+  return employees;
 }
 
-function groupBy(items, key, valueKey) {
-  return items.reduce((acc, item) => {
-    const label = item[key];
-    acc[label] = (acc[label] || 0) + item[valueKey];
-    return acc;
-  }, {});
-}
+function Login({ onLogin }) {
+  const [email, setEmail] = useState('hr@company.test');
+  const [password, setPassword] = useState('password');
+  const [error, setError] = useState('');
 
-function groupByDate(items) {
-  return items.reduce((acc, item) => {
-    if (!acc[item.date]) acc[item.date] = { label: item.date.slice(5), revenue: 0, orders: 0, visitors: 0 };
-    acc[item.date].revenue += item.revenue;
-    acc[item.date].orders += item.orders;
-    acc[item.date].visitors += item.visitors;
-    return acc;
-  }, {});
-}
-
-function splitCsvLine(line) {
-  const cells = [];
-  let cell = '';
-  let quoted = false;
-
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    const next = line[index + 1];
-
-    if (char === '"' && quoted && next === '"') {
-      cell += '"';
-      index += 1;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (char === ',' && !quoted) {
-      cells.push(cell.trim());
-      cell = '';
-    } else {
-      cell += char;
+  function submit(event) {
+    event.preventDefault();
+    const found = users.find((user) => user.email === email && user.password === password);
+    if (!found) {
+      setError('Email atau password belum cocok.');
+      return;
     }
-  }
-
-  cells.push(cell.trim());
-  return cells;
-}
-
-function parseCsv(text) {
-  const lines = text.replace(/\r/g, '').split('\n').filter((line) => line.trim());
-  if (lines.length < 2) throw new Error('CSV needs a header row and at least one data row.');
-
-  const headers = splitCsvLine(lines[0]).map((item) => item.toLowerCase());
-  const required = ['date', 'id', 'customer', 'channel', 'region', 'product', 'visitors', 'orders', 'revenue', 'cost', 'conversion'];
-  const missing = required.filter((key) => !headers.includes(key));
-  if (missing.length) throw new Error(`Missing columns: ${missing.join(', ')}`);
-
-  return lines.slice(1).map((line, index) => {
-    const values = splitCsvLine(line);
-    const row = Object.fromEntries(headers.map((header, cellIndex) => [header, values[cellIndex] || '']));
-    const numeric = ['visitors', 'orders', 'revenue', 'cost', 'conversion'].reduce((acc, key) => {
-      const value = Number(String(row[key]).replace(/[%\s]/g, ''));
-      if (!Number.isFinite(value)) throw new Error(`Invalid number in row ${index + 2}: ${key}`);
-      acc[key] = value;
-      return acc;
-    }, {});
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date)) throw new Error(`Invalid date in row ${index + 2}. Use YYYY-MM-DD.`);
-    if (!row.id || !row.customer) throw new Error(`Missing id or customer in row ${index + 2}.`);
-
-    return {
-      date: row.date,
-      id: row.id,
-      customer: row.customer,
-      channel: row.channel || 'Unknown',
-      region: row.region || 'Unknown',
-      product: row.product || 'Unknown',
-      ...numeric,
-    };
-  });
-}
-
-function getDateRange(rows) {
-  if (!rows.length) return { start: '2026-05-21', end: '2026-06-19' };
-  const dates = rows.map((row) => row.date).sort();
-  return { start: dates[0], end: dates[dates.length - 1] };
-}
-
-function uniqueValues(rows, key) {
-  return [...new Set(rows.map((row) => row[key]).filter(Boolean))].sort();
-}
-
-function exportExcel(rows, summary) {
-  const detailRows = rows.map((row) => `
-    <tr>
-      <td>${row.date}</td>
-      <td>${row.id}</td>
-      <td>${row.customer}</td>
-      <td>${row.channel}</td>
-      <td>${row.region}</td>
-      <td>${row.product}</td>
-      <td>${row.visitors}</td>
-      <td>${row.orders}</td>
-      <td>${row.revenue}</td>
-      <td>${row.cost}</td>
-      <td>${row.conversion.toFixed(2)}%</td>
-    </tr>
-  `).join('');
-
-  const html = `
-    <html>
-      <head><meta charset="UTF-8" /></head>
-      <body>
-        <table>
-          <tr><th colspan="2">Dashboard Analytics Export</th></tr>
-          <tr><td>Revenue</td><td>${summary.revenue}</td></tr>
-          <tr><td>Orders</td><td>${summary.orders}</td></tr>
-          <tr><td>Visitors</td><td>${summary.visitors}</td></tr>
-          <tr><td>Conversion</td><td>${summary.conversion.toFixed(2)}%</td></tr>
-        </table>
-        <br />
-        <table border="1">
-          <thead>
-            <tr>
-              <th>Date</th><th>Order ID</th><th>Customer</th><th>Channel</th><th>Region</th><th>Product</th>
-              <th>Visitors</th><th>Orders</th><th>Revenue</th><th>Cost</th><th>Conversion</th>
-            </tr>
-          </thead>
-          <tbody>${detailRows}</tbody>
-        </table>
-      </body>
-    </html>
-  `;
-
-  const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `analytics-export-${new Date().toISOString().slice(0, 10)}.xls`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-function App() {
-  const fileInputRef = useRef(null);
-  const [activeView, setActiveView] = useState('overview');
-  const [startDate, setStartDate] = useState('2026-05-21');
-  const [endDate, setEndDate] = useState('2026-06-19');
-  const [channel, setChannel] = useState('All');
-  const [region, setRegion] = useState('All');
-  const [query, setQuery] = useState('');
-  const [drilldown, setDrilldown] = useState({ type: 'channel', value: 'Organic' });
-  const [dataset, setDataset] = useState(transactions);
-  const [dataMessage, setDataMessage] = useState({ type: 'info', text: 'Using sample dataset.' });
-  const channelOptions = useMemo(() => uniqueValues(dataset, 'channel'), [dataset]);
-  const regionOptions = useMemo(() => uniqueValues(dataset, 'region'), [dataset]);
-  const productOptions = useMemo(() => uniqueValues(dataset, 'product'), [dataset]);
-
-  const filtered = useMemo(() => {
-    const start = toDate(startDate);
-    const end = toDate(endDate);
-    return dataset.filter((item) => {
-      const date = toDate(item.date);
-      const matchesDate = date >= start && date <= end;
-      const matchesChannel = channel === 'All' || item.channel === channel;
-      const matchesRegion = region === 'All' || item.region === region;
-      const matchesQuery = `${item.customer} ${item.id} ${item.product}`.toLowerCase().includes(query.toLowerCase());
-      return matchesDate && matchesChannel && matchesRegion && matchesQuery;
-    });
-  }, [dataset, startDate, endDate, channel, region, query]);
-
-  const previous = useMemo(() => {
-    const start = toDate(startDate);
-    const end = toDate(endDate);
-    const span = Math.max(1, Math.round((end - start) / 86400000) + 1);
-    const prevEnd = new Date(start);
-    prevEnd.setDate(prevEnd.getDate() - 1);
-    const prevStart = new Date(prevEnd);
-    prevStart.setDate(prevStart.getDate() - span + 1);
-    return dataset.filter((item) => {
-      const date = toDate(item.date);
-      return date >= prevStart && date <= prevEnd;
-    });
-  }, [dataset, startDate, endDate]);
-
-  const summary = useMemo(() => {
-    const revenue = sum(filtered, 'revenue');
-    const orders = sum(filtered, 'orders');
-    const visitors = sum(filtered, 'visitors');
-    const cost = sum(filtered, 'cost');
-    const conversion = visitors ? (orders / visitors) * 100 : 0;
-    const margin = revenue ? ((revenue - cost) / revenue) * 100 : 0;
-    const prevRevenue = sum(previous, 'revenue') || 1;
-
-    return {
-      revenue,
-      orders,
-      visitors,
-      cost,
-      conversion,
-      margin,
-      growth: ((revenue - prevRevenue) / prevRevenue) * 100,
-    };
-  }, [filtered, previous]);
-
-  const dailySeries = useMemo(() => Object.values(groupByDate(filtered)), [filtered]);
-  const channelRows = useMemo(() => Object.entries(groupBy(filtered, 'channel', 'revenue')).map(([label, value]) => ({ label, value })), [filtered]);
-  const productRows = useMemo(() => Object.entries(groupBy(filtered, 'product', 'orders')).map(([label, value]) => ({ label, value })), [filtered]);
-  const regionRows = useMemo(() => Object.entries(groupBy(filtered, 'region', 'revenue')).map(([label, value]) => ({ label, value })), [filtered]);
-  const drilldownRows = filtered.filter((item) => {
-    if (drilldown.type === 'channel') return item.channel === drilldown.value;
-    if (drilldown.type === 'product') return item.product === drilldown.value;
-    return item.region === drilldown.value;
-  });
-
-  function applyPreset(days) {
-    const { end } = getDateRange(dataset);
-    const maxDate = toDate(end);
-    const minDate = new Date(maxDate);
-    minDate.setDate(minDate.getDate() - days + 1);
-    setStartDate(minDate.toISOString().slice(0, 10));
-    setEndDate(end);
-  }
-
-  function resetDataset() {
-    const range = getDateRange(transactions);
-    setDataset(transactions);
-    setStartDate(range.start);
-    setEndDate(range.end);
-    setChannel('All');
-    setRegion('All');
-    setQuery('');
-    setDrilldown({ type: 'channel', value: 'Organic' });
-    setDataMessage({ type: 'info', text: 'Sample dataset restored.' });
-  }
-
-  async function importCsv(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const rows = parseCsv(await file.text());
-      const range = getDateRange(rows);
-      setDataset(rows);
-      setStartDate(range.start);
-      setEndDate(range.end);
-      setChannel('All');
-      setRegion('All');
-      setQuery('');
-      setDrilldown({ type: 'channel', value: rows[0]?.channel || 'Unknown' });
-      setDataMessage({ type: 'success', text: `${rows.length} rows imported from ${file.name}.` });
-    } catch (error) {
-      setDataMessage({ type: 'error', text: error.message });
-    } finally {
-      event.target.value = '';
-    }
+    onLogin(found);
   }
 
   return (
-    <main className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><LayoutDashboard size={22} /></div>
-          <div>
-            <strong>Analytics Template</strong>
-            <span>Reusable dashboard kit</span>
-          </div>
+    <main className="login-shell">
+      <section className="login-panel">
+        <div>
+          <div className="brand-mark"><BriefcaseBusiness size={24} /></div>
+          <h1>HRIS Lite</h1>
+          <p>Employee management system ringan untuk portfolio web app internal.</p>
         </div>
-        <nav>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button key={item.id} className={activeView === item.id ? 'active' : ''} onClick={() => setActiveView(item.id)}>
-                <Icon size={18} />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="sidebar-note">
-          <span>Data window</span>
-          <strong>{startDate} to {endDate}</strong>
+        <form onSubmit={submit} className="login-form">
+          <label>
+            Email
+            <input value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <label>
+            Password
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          </label>
+          {error && <p className="form-error">{error}</p>}
+          <button className="primary-button" type="submit">Sign in</button>
+        </form>
+        <div className="demo-accounts">
+          {users.map((user) => (
+            <button key={user.id} type="button" onClick={() => { setEmail(user.email); setPassword('password'); }}>
+              <ShieldCheck size={16} />
+              {user.role}
+            </button>
+          ))}
         </div>
-      </aside>
-
-      <section className="workspace">
-        <header className="topbar">
-          <div>
-            <span className="eyebrow">Business intelligence</span>
-            <h1>Dashboard Analytics Template</h1>
-          </div>
-          <button className="primary-button" onClick={() => exportExcel(filtered, summary)}>
-            <Download size={17} />
-            Export Excel
-          </button>
-        </header>
-
-        <section className="filter-bar">
-          <div className="date-presets" aria-label="Date presets">
-            {presets.map((preset) => (
-              <button key={preset.id} onClick={() => applyPreset(preset.days)}>{preset.label}</button>
-            ))}
-          </div>
-          <label>
-            <CalendarDays size={16} />
-            <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-          </label>
-          <label>
-            <CalendarDays size={16} />
-            <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
-          </label>
-          <label>
-            <Filter size={16} />
-            <select value={channel} onChange={(event) => setChannel(event.target.value)}>
-              <option>All</option>
-              {channelOptions.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label>
-            <Filter size={16} />
-            <select value={region} onChange={(event) => setRegion(event.target.value)}>
-              <option>All</option>
-              {regionOptions.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <div className="search-box">
-            <Search size={17} />
-            <input placeholder="Search customer, order, product" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </div>
-        </section>
-
-        <DataSourcePanel
-          dataMessage={dataMessage}
-          fileInputRef={fileInputRef}
-          onImport={importCsv}
-          onOpenFile={() => fileInputRef.current?.click()}
-          onReset={resetDataset}
-          rowCount={dataset.length}
-        />
-
-        <section className="kpi-grid">
-          <KpiCard title="Revenue" value={formatCurrency(summary.revenue)} change={summary.growth} icon={TrendingUp} />
-          <KpiCard title="Orders" value={formatNumber(summary.orders)} change={8.3} icon={BarChart3} />
-          <KpiCard title="Visitors" value={formatNumber(summary.visitors)} change={5.1} icon={LineChart} />
-          <KpiCard title="Conversion" value={`${summary.conversion.toFixed(2)}%`} change={-1.4} icon={PieChart} />
-        </section>
-
-        {activeView === 'overview' && (
-          <OverviewView
-            channelRows={channelRows}
-            dailySeries={dailySeries}
-            drilldown={drilldown}
-            drilldownRows={drilldownRows}
-            productRows={productRows}
-            setDrilldown={setDrilldown}
-          />
-        )}
-        {activeView === 'trends' && <TrendsView dailySeries={dailySeries} summary={summary} />}
-        {activeView === 'segments' && (
-          <SegmentsView
-            channelRows={channelRows}
-            productRows={productRows}
-            regionRows={regionRows}
-            setActiveView={setActiveView}
-            setDrilldown={setDrilldown}
-          />
-        )}
-        {activeView === 'drilldown' && (
-          <DrilldownView
-            channelOptions={channelOptions}
-            drilldown={drilldown}
-            productOptions={productOptions}
-            regionOptions={regionOptions}
-            rows={drilldownRows}
-            setDrilldown={setDrilldown}
-          />
-        )}
+      </section>
+      <section className="login-aside">
+        <div>
+          <span>Showcase scope</span>
+          <h2>CRUD, role permission, cuti, absensi, reporting.</h2>
+        </div>
+        <div className="aside-grid">
+          <Metric label="Active employees" value="5" />
+          <Metric label="Attendance rate" value="80%" />
+          <Metric label="Pending leave" value="1" />
+          <Metric label="Roles" value="3" />
+        </div>
       </section>
     </main>
   );
 }
 
-function DataSourcePanel({ dataMessage, fileInputRef, onImport, onOpenFile, onReset, rowCount }) {
-  return (
-    <section className="data-source-panel">
-      <div>
-        <span className="eyebrow">Data source</span>
-        <strong>{formatNumber(rowCount)} rows loaded</strong>
-        <p className={dataMessage.type}>{dataMessage.text}</p>
-      </div>
-      <div className="data-source-actions">
-        <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={onImport} />
-        <button type="button" onClick={onOpenFile}>
-          <Upload size={16} />
-          Import CSV
-        </button>
-        <button type="button" onClick={onReset}>
-          <RotateCcw size={16} />
-          Reset sample
-        </button>
-      </div>
-    </section>
-  );
-}
+function App() {
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [employees, setEmployees] = useState(initialEmployees);
+  const [leaves, setLeaves] = useState(initialLeaves);
+  const [attendance, setAttendance] = useState(initialAttendance);
 
-function OverviewView({ channelRows, dailySeries, drilldown, drilldownRows, productRows, setDrilldown }) {
-  return (
-    <section className="dashboard-grid">
-      <Panel title="Revenue trend" action={<RefreshCw size={16} />}>
-        <AreaChart data={dailySeries} dataKey="revenue" />
-      </Panel>
-      <Panel title="Revenue by channel">
-        <HorizontalBars rows={channelRows} onSelect={(row) => setDrilldown({ type: 'channel', value: row.label })} />
-      </Panel>
-      <Panel title="Orders by product">
-        <DonutChart rows={productRows} onSelect={(row) => setDrilldown({ type: 'product', value: row.label })} />
-      </Panel>
-      <Panel title={`${drilldown.value} drilldown`} className="wide">
-        <DrilldownTable rows={drilldownRows} />
-      </Panel>
-    </section>
-  );
-}
+  const scopedEmployees = useMemo(() => visibleEmployees(user?.role, employees, user || {}), [employees, user]);
 
-function TrendsView({ dailySeries, summary }) {
-  const bestDay = dailySeries.reduce((best, item) => item.revenue > best.revenue ? item : best, { label: '-', revenue: 0 });
-  const avgOrders = dailySeries.length ? Math.round(dailySeries.reduce((total, item) => total + item.orders, 0) / dailySeries.length) : 0;
+  if (!user) return <Login onLogin={setUser} />;
+
+  const pageProps = { user, employees, setEmployees, scopedEmployees, leaves, setLeaves, attendance, setAttendance };
 
   return (
-    <section className="dashboard-grid">
-      <Panel title="Revenue trend" className="wide">
-        <AreaChart data={dailySeries} dataKey="revenue" />
-      </Panel>
-      <Panel title="Orders trend">
-        <AreaChart data={dailySeries} dataKey="orders" />
-      </Panel>
-      <Panel title="Trend notes">
-        <div className="insight-list">
-          <Insight label="Best revenue day" value={bestDay.label} detail={formatCurrency(bestDay.revenue)} />
-          <Insight label="Average daily orders" value={formatNumber(avgOrders)} detail={`${summary.conversion.toFixed(2)}% conversion`} />
-          <Insight label="Gross margin" value={`${summary.margin.toFixed(1)}%`} detail={`${formatCurrency(summary.cost)} estimated cost`} />
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-mark"><BriefcaseBusiness size={22} /></div>
+          <div>
+            <strong>HRIS Lite</strong>
+            <span>People dashboard</span>
+          </div>
         </div>
-      </Panel>
-    </section>
+        <nav>
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button key={tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>
+                <Icon size={18} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+        <button className="logout-button" onClick={() => setUser(null)}>
+          <LogOut size={18} />
+          Logout
+        </button>
+      </aside>
+
+      <section className="workspace">
+        <header className="topbar">
+          <div>
+            <span className="eyebrow">Signed in as {user.role}</span>
+            <h2>{tabs.find((tab) => tab.id === activeTab)?.label}</h2>
+          </div>
+          <div className="profile-chip">
+            <UserRound size={18} />
+            <span>{user.name}</span>
+          </div>
+        </header>
+        {activeTab === 'dashboard' && <Dashboard {...pageProps} />}
+        {activeTab === 'employees' && <Employees {...pageProps} />}
+        {activeTab === 'leave' && <Leave {...pageProps} />}
+        {activeTab === 'attendance' && <Attendance {...pageProps} />}
+        {activeTab === 'reports' && <Reports {...pageProps} />}
+      </section>
+    </main>
   );
 }
 
-function SegmentsView({ channelRows, productRows, regionRows, setActiveView, setDrilldown }) {
-  function drill(type, value) {
-    setDrilldown({ type, value });
-    setActiveView('drilldown');
+function Dashboard({ employees, leaves, attendance }) {
+  const activeCount = employees.filter((employee) => employee.status === 'Active').length;
+  const presentCount = attendance.filter((entry) => entry.status === 'Present').length;
+  const pendingCount = leaves.filter((leave) => leave.status === 'Pending').length;
+  const payroll = employees.reduce((sum, employee) => sum + employee.salary, 0);
+
+  return (
+    <div className="content-stack">
+      <section className="metric-grid">
+        <Metric label="Active employees" value={activeCount} />
+        <Metric label="Today present" value={`${presentCount}/${attendance.length}`} />
+        <Metric label="Pending leave" value={pendingCount} />
+        <Metric label="Payroll estimate" value={formatCurrency(payroll)} />
+      </section>
+      <section className="two-column">
+        <Panel title="Department split">
+          <div className="bars">
+            {['Engineering', 'People Ops', 'Sales', 'Finance'].map((dept) => {
+              const count = employees.filter((employee) => employee.department === dept).length;
+              return <Bar key={dept} label={dept} value={count} max={employees.length} />;
+            })}
+          </div>
+        </Panel>
+        <Panel title="Leave queue">
+          <div className="compact-list">
+            {leaves.map((leave) => (
+              <div key={leave.id} className="list-row">
+                <div>
+                  <strong>{leave.employee}</strong>
+                  <span>{leave.type} • {leave.days} day(s)</span>
+                </div>
+                <StatusBadge status={leave.status} />
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </section>
+    </div>
+  );
+}
+
+function Employees({ user, employees, setEmployees, scopedEmployees }) {
+  const blank = { name: '', department: 'Engineering', position: '', manager: user.name, status: 'Active', joinDate: '2026-06-20', salary: 8000000, leaveBalance: 12 };
+  const [query, setQuery] = useState('');
+  const [form, setForm] = useState(blank);
+  const [editingId, setEditingId] = useState(null);
+  const manageable = canManageEmployees(user.role);
+  const filtered = scopedEmployees.filter((employee) => `${employee.name} ${employee.department} ${employee.position}`.toLowerCase().includes(query.toLowerCase()));
+
+  function submit(event) {
+    event.preventDefault();
+    if (!manageable) return;
+    if (editingId) {
+      setEmployees((current) => current.map((employee) => employee.id === editingId ? { ...employee, ...form, salary: Number(form.salary), leaveBalance: Number(form.leaveBalance) } : employee));
+    } else {
+      const nextId = `EMP-${String(employees.length + 1).padStart(3, '0')}`;
+      setEmployees((current) => [...current, { id: nextId, ...form, salary: Number(form.salary), leaveBalance: Number(form.leaveBalance) }]);
+    }
+    setForm(blank);
+    setEditingId(null);
+  }
+
+  function edit(employee) {
+    setEditingId(employee.id);
+    setForm({ ...employee });
+  }
+
+  function remove(id) {
+    setEmployees((current) => current.filter((employee) => employee.id !== id));
   }
 
   return (
-    <section className="dashboard-grid">
-      <Panel title="Revenue by channel">
-        <HorizontalBars rows={channelRows} onSelect={(row) => drill('channel', row.label)} />
-      </Panel>
-      <Panel title="Revenue by region">
-        <HorizontalBars rows={regionRows} onSelect={(row) => drill('region', row.label)} />
-      </Panel>
-      <Panel title="Orders by product" className="wide">
-        <DonutChart rows={productRows} onSelect={(row) => drill('product', row.label)} />
-      </Panel>
-    </section>
+    <div className="content-stack">
+      <div className="toolbar">
+        <div className="search-box"><Search size={18} /><input placeholder="Search employee" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+        <span className="permission-note">{manageable ? 'Full HR access' : 'Limited by your role'}</span>
+      </div>
+      <section className="data-layout">
+        <Panel title="Employee directory">
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Department</th><th>Status</th><th>Leave</th><th>Salary</th><th></th></tr></thead>
+              <tbody>
+                {filtered.map((employee) => (
+                  <tr key={employee.id}>
+                    <td><strong>{employee.name}</strong><span>{employee.position}</span></td>
+                    <td>{employee.department}</td>
+                    <td><StatusBadge status={employee.status} /></td>
+                    <td>{employee.leaveBalance} days</td>
+                    <td>{user.role === 'HR Admin' ? formatCurrency(employee.salary) : 'Restricted'}</td>
+                    <td className="table-actions">
+                      {manageable && <button onClick={() => edit(employee)}>Edit</button>}
+                      {manageable && <button className="icon-danger" onClick={() => remove(employee.id)}><Trash2 size={16} /></button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+        {manageable && (
+          <Panel title={editingId ? 'Edit employee' : 'Add employee'}>
+            <form className="stacked-form" onSubmit={submit}>
+              <input required placeholder="Name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+              <input required placeholder="Position" value={form.position} onChange={(event) => setForm({ ...form, position: event.target.value })} />
+              <select value={form.department} onChange={(event) => setForm({ ...form, department: event.target.value })}>
+                <option>Engineering</option><option>People Ops</option><option>Sales</option><option>Finance</option>
+              </select>
+              <input placeholder="Manager" value={form.manager} onChange={(event) => setForm({ ...form, manager: event.target.value })} />
+              <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
+                <option>Active</option><option>Probation</option><option>Inactive</option>
+              </select>
+              <input type="date" value={form.joinDate} onChange={(event) => setForm({ ...form, joinDate: event.target.value })} />
+              <input type="number" value={form.salary} onChange={(event) => setForm({ ...form, salary: event.target.value })} />
+              <input type="number" value={form.leaveBalance} onChange={(event) => setForm({ ...form, leaveBalance: event.target.value })} />
+              <button className="primary-button" type="submit"><Plus size={16} /> Save employee</button>
+            </form>
+          </Panel>
+        )}
+      </section>
+    </div>
   );
 }
 
-function DrilldownView({ channelOptions, drilldown, productOptions, regionOptions, rows, setDrilldown }) {
+function Leave({ user, employees, leaves, setLeaves }) {
+  const ownEmployee = employees.find((employee) => employee.id === user.employeeId) || employees[0];
+  const [form, setForm] = useState({ employeeId: ownEmployee.id, type: 'Annual Leave', start: '2026-06-21', end: '2026-06-21', days: 1 });
+  const visibleLeaves = user.role === 'Employee' ? leaves.filter((leave) => leave.employeeId === user.employeeId) : leaves;
+
+  function submit(event) {
+    event.preventDefault();
+    const employee = employees.find((item) => item.id === form.employeeId);
+    setLeaves((current) => [{
+      id: `LV-${100 + current.length + 1}`,
+      employeeId: employee.id,
+      employee: employee.name,
+      type: form.type,
+      start: form.start,
+      end: form.end,
+      days: Number(form.days),
+      status: 'Pending',
+      approver: employee.manager,
+    }, ...current]);
+  }
+
+  function updateStatus(id, status) {
+    setLeaves((current) => current.map((leave) => leave.id === id ? { ...leave, status } : leave));
+  }
+
   return (
-    <section className="content-stack">
-      <Panel title="Select drilldown segment">
-        <div className="segment-toolbar">
-          {channelOptions.map((item) => (
-            <button key={item} className={drilldown.value === item ? 'active' : ''} onClick={() => setDrilldown({ type: 'channel', value: item })}>
-              {item}
-            </button>
-          ))}
-          {productOptions.map((item) => (
-            <button key={item} className={drilldown.value === item ? 'active' : ''} onClick={() => setDrilldown({ type: 'product', value: item })}>
-              {item}
-            </button>
-          ))}
-          {regionOptions.map((item) => (
-            <button key={item} className={drilldown.value === item ? 'active' : ''} onClick={() => setDrilldown({ type: 'region', value: item })}>
-              {item}
-            </button>
+    <section className="data-layout">
+      <Panel title="Leave requests">
+        <div className="compact-list">
+          {visibleLeaves.map((leave) => (
+            <div key={leave.id} className="approval-row">
+              <div>
+                <strong>{leave.employee}</strong>
+                <span>{leave.type} • {leave.start} to {leave.end} • {leave.days} day(s)</span>
+              </div>
+              <div className="approval-actions">
+                <StatusBadge status={leave.status} />
+                {canApprove(user.role) && leave.status === 'Pending' && (
+                  <>
+                    <button className="icon-ok" onClick={() => updateStatus(leave.id, 'Approved')}><CheckCircle2 size={17} /></button>
+                    <button className="icon-danger" onClick={() => updateStatus(leave.id, 'Rejected')}><XCircle size={17} /></button>
+                  </>
+                )}
+              </div>
+            </div>
           ))}
         </div>
       </Panel>
-      <Panel title={`${drilldown.value} detail`}>
-        <DrilldownTable rows={rows} />
+      <Panel title="Request leave">
+        <form className="stacked-form" onSubmit={submit}>
+          <select value={form.employeeId} disabled={user.role === 'Employee'} onChange={(event) => setForm({ ...form, employeeId: event.target.value })}>
+            {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
+          </select>
+          <select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}>
+            <option>Annual Leave</option><option>Sick Leave</option><option>Unpaid Leave</option>
+          </select>
+          <input type="date" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} />
+          <input type="date" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} />
+          <input type="number" min="1" value={form.days} onChange={(event) => setForm({ ...form, days: event.target.value })} />
+          <button className="primary-button" type="submit"><Plus size={16} /> Submit request</button>
+        </form>
       </Panel>
     </section>
   );
 }
 
-function KpiCard({ title, value, change, icon: Icon }) {
-  const positive = change >= 0;
+function Attendance({ user, employees, attendance, setAttendance }) {
+  const visibleRows = user.role === 'Employee' ? attendance.filter((row) => row.employeeId === user.employeeId) : attendance;
+
+  function markPresent(employee) {
+    setAttendance((current) => [{
+      id: Date.now(),
+      employeeId: employee.id,
+      employee: employee.name,
+      date: '2026-06-20',
+      clockIn: '09:00',
+      clockOut: '-',
+      status: 'Present',
+    }, ...current]);
+  }
+
   return (
-    <button className="kpi-card" type="button">
-      <span className="kpi-icon"><Icon size={19} /></span>
-      <span>{title}</span>
-      <strong>{value}</strong>
-      <em className={positive ? 'positive' : 'negative'}>
-        {positive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
-        {Math.abs(change).toFixed(1)}%
-      </em>
-    </button>
+    <div className="content-stack">
+      <Panel title="Today attendance">
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Employee</th><th>Date</th><th>Clock in</th><th>Clock out</th><th>Status</th></tr></thead>
+            <tbody>
+              {visibleRows.map((row) => (
+                <tr key={row.id}>
+                  <td><strong>{row.employee}</strong><span>{row.employeeId}</span></td>
+                  <td>{row.date}</td>
+                  <td>{row.clockIn}</td>
+                  <td>{row.clockOut}</td>
+                  <td><StatusBadge status={row.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+      {canApprove(user.role) && (
+        <Panel title="Quick check-in">
+          <div className="quick-grid">
+            {employees.map((employee) => <button key={employee.id} onClick={() => markPresent(employee)}><Clock3 size={16} /> {employee.name}</button>)}
+          </div>
+        </Panel>
+      )}
+    </div>
   );
 }
 
-function Panel({ title, action, className = '', children }) {
+function Reports({ employees, leaves, attendance }) {
+  const approvedLeave = leaves.filter((leave) => leave.status === 'Approved').reduce((sum, leave) => sum + leave.days, 0);
+  const attendanceRate = Math.round((attendance.filter((row) => row.status === 'Present').length / attendance.length) * 100);
+  const avgLeave = Math.round(employees.reduce((sum, employee) => sum + employee.leaveBalance, 0) / employees.length);
+
   return (
-    <section className={`panel ${className}`}>
-      <div className="panel-header">
-        <h2>{title}</h2>
-        {action && <button>{action}</button>}
-      </div>
+    <div className="content-stack">
+      <section className="metric-grid">
+        <Metric label="Headcount" value={employees.length} />
+        <Metric label="Attendance rate" value={`${attendanceRate}%`} />
+        <Metric label="Approved leave days" value={approvedLeave} />
+        <Metric label="Avg leave balance" value={`${avgLeave} days`} />
+      </section>
+      <Panel title="Operational report">
+        <div className="report-grid">
+          {employees.map((employee) => (
+            <div key={employee.id} className="report-card">
+              <strong>{employee.name}</strong>
+              <span>{employee.department} • {employee.position}</span>
+              <Bar label="Leave balance" value={employee.leaveBalance} max={12} />
+              <small>Payroll estimate: {formatCurrency(employee.salary)}</small>
+            </div>
+          ))}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+function Metric({ label, value }) {
+  return (
+    <div className="metric-card">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+function Panel({ title, children }) {
+  return (
+    <section className="panel">
+      <h3>{title}</h3>
       {children}
     </section>
   );
 }
 
-function Insight({ label, value, detail }) {
-  return (
-    <div className="insight-card">
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{detail}</small>
-    </div>
-  );
+function StatusBadge({ status }) {
+  return <span className={`status ${status.toLowerCase().replace(' ', '-')}`}>{status}</span>;
 }
 
-function AreaChart({ data, dataKey }) {
-  const width = 680;
-  const height = 260;
-  const padding = 28;
-  const values = data.map((item) => item[dataKey]);
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
-  const range = Math.max(max - min, 1);
-  const points = data.map((item, index) => {
-    const x = padding + (index / Math.max(data.length - 1, 1)) * (width - padding * 2);
-    const y = height - padding - ((item[dataKey] - min) / range) * (height - padding * 2);
-    return { ...item, x, y };
-  });
-  const line = points.map((point) => `${point.x},${point.y}`).join(' ');
-  const area = `${padding},${height - padding} ${line} ${width - padding},${height - padding}`;
-
-  if (!data.length) return <EmptyState />;
-
+function Bar({ label, value, max }) {
   return (
-    <div className="chart-shell">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Revenue trend chart">
-        <defs>
-          <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#2f80ed" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#2f80ed" stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
-        {[0, 1, 2, 3].map((lineIndex) => (
-          <line key={lineIndex} x1={padding} x2={width - padding} y1={padding + lineIndex * 58} y2={padding + lineIndex * 58} />
-        ))}
-        <polygon points={area} fill="url(#areaFill)" />
-        <polyline points={line} fill="none" stroke="#2f80ed" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        {points.filter((_, index) => index % 5 === 0).map((point) => (
-          <g key={point.label}>
-            <circle cx={point.x} cy={point.y} r="4" />
-            <text x={point.x} y={height - 6}>{point.label}</text>
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
-
-function HorizontalBars({ rows, onSelect }) {
-  const max = Math.max(...rows.map((row) => row.value), 1);
-  if (!rows.length) return <EmptyState />;
-
-  return (
-    <div className="bar-list">
-      {rows.sort((a, b) => b.value - a.value).map((row) => (
-        <button key={row.label} onClick={() => onSelect(row)}>
-          <span>{row.label}</span>
-          <strong>{formatCurrency(row.value)}</strong>
-          <i style={{ width: `${Math.max(6, (row.value / max) * 100)}%` }} />
-          <ChevronRight size={16} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function DonutChart({ rows, onSelect }) {
-  const total = rows.reduce((acc, row) => acc + row.value, 0) || 1;
-  let offset = 25;
-  const colors = ['#2f80ed', '#10a37f', '#f2994a', '#9b51e0'];
-
-  if (!rows.length) return <EmptyState />;
-
-  return (
-    <div className="donut-layout">
-      <svg viewBox="0 0 42 42" className="donut" role="img" aria-label="Orders by product chart">
-        <circle cx="21" cy="21" r="15.915" />
-        {rows.map((row, index) => {
-          const value = (row.value / total) * 100;
-          const dash = `${value} ${100 - value}`;
-          const segment = (
-            <circle
-              key={row.label}
-              cx="21"
-              cy="21"
-              r="15.915"
-              stroke={colors[index % colors.length]}
-              strokeDasharray={dash}
-              strokeDashoffset={offset}
-            />
-          );
-          offset -= value;
-          return segment;
-        })}
-      </svg>
-      <div className="legend-list">
-        {rows.map((row, index) => (
-          <button key={row.label} onClick={() => onSelect(row)}>
-            <span style={{ background: colors[index % colors.length] }} />
-            {row.label}
-            <strong>{formatNumber(row.value)}</strong>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function DrilldownTable({ rows }) {
-  if (!rows.length) return <EmptyState />;
-
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Customer</th>
-            <th>Channel</th>
-            <th>Region</th>
-            <th>Product</th>
-            <th>Orders</th>
-            <th>Revenue</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, 12).map((row) => (
-            <tr key={row.id}>
-              <td>{row.date}<span>{row.id}</span></td>
-              <td><strong>{row.customer}</strong></td>
-              <td>{row.channel}</td>
-              <td>{row.region}</td>
-              <td>{row.product}</td>
-              <td>{formatNumber(row.orders)}</td>
-              <td>{formatCurrency(row.revenue)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="empty-state">
-      <TableProperties size={24} />
-      <strong>No data for this filter</strong>
-      <span>Adjust the date range or segment filters.</span>
+    <div className="bar-row">
+      <div><span>{label}</span><strong>{value}</strong></div>
+      <div className="bar-track"><span style={{ width: `${Math.max(6, (value / max) * 100)}%` }} /></div>
     </div>
   );
 }
