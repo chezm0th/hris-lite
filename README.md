@@ -1,23 +1,33 @@
-# HRIS Lite - Employee Management System
+# Dashboard Analytics Template
 
-Template web app untuk showcase portfolio: sistem HR sederhana dengan login multi-role, data karyawan, cuti, absensi, dashboard, dan reporting.
-
-## Demo Login
-
-| Role | Email | Password |
-| --- | --- | --- |
-| HR Admin | `hr@company.test` | `password` |
-| Manager | `manager@company.test` | `password` |
-| Employee | `employee@company.test` | `password` |
+Reusable analytics dashboard template untuk showcase portfolio: KPI widgets, interactive charts, date filtering, Excel export, segment filters, dan drilldown table.
 
 ## Fitur
 
-- Login multi-role dengan permission berbeda.
-- CRUD data karyawan.
-- Pengajuan dan approval cuti.
-- Absensi harian.
-- Dashboard KPI.
-- Reporting headcount, attendance rate, leave balance, dan payroll estimate.
+- KPI widgets untuk revenue, orders, visitors, dan conversion.
+- Date range filter dengan preset 7D, 30D, dan QTD.
+- Segment filter by channel dan region.
+- Grafik trend revenue, revenue by channel, dan orders by product.
+- Drilldown table dari chart segment.
+- Import CSV untuk mengganti sample data.
+- Reset sample data.
+- Export Excel-compatible `.xls` dari data yang sedang difilter.
+- Responsive layout untuk desktop dan mobile.
+
+## Format CSV
+
+Import data memakai kolom berikut:
+
+```csv
+date,id,customer,channel,region,product,visitors,orders,revenue,cost,conversion
+2026-06-01,ORD-1001,Acme Retail,Organic,Jakarta,Growth,1200,42,18500000,5100000,3.5
+```
+
+Catatan:
+
+- `date` wajib format `YYYY-MM-DD`.
+- `visitors`, `orders`, `revenue`, `cost`, dan `conversion` wajib angka.
+- Filter tanggal otomatis mengikuti range data yang baru di-import.
 
 ## Jalankan Lokal
 
@@ -28,7 +38,8 @@ npm run dev
 
 ## Skill Yang Dipamerkan
 
-- CRUD kompleks dengan state management lokal.
-- Role permission untuk HR, Manager, dan Employee.
-- Dashboard dan reporting operasional.
-- UI aplikasi internal yang rapi, padat, dan gampang discan.
+- Dashboard bisnis dengan state filter yang saling terhubung.
+- CSV import dengan validasi kolom dan reset sample data.
+- SVG chart custom tanpa library chart tambahan.
+- Export report ke format yang bisa dibuka di Excel.
+- UI aplikasi internal yang padat, rapi, dan gampang discan.
